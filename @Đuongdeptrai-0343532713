@@ -904,3 +904,455 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+	local header = Instance.new("Frame")
+	header.LayoutOrder = startOrder
+	header.Size = UDim2.new(1, -4, 0, 22)
+	header.BackgroundColor3 = Theme.HeaderBg
+	header.BackgroundTransparency = 0.25
+	header.ZIndex = 21
+	header.Parent = parent
+	Instance.new("UICorner", header).CornerRadius = UDim.new(0, 6)
+
+	local hLbl = Instance.new("TextLabel")
+	hLbl.Size = UDim2.new(1, -34, 1, 0)
+	hLbl.Position = UDim2.new(0, 6, 0, 0)
+	hLbl.BackgroundTransparency = 1
+	hLbl.Text = title
+	hLbl.TextXAlignment = Enum.TextXAlignment.Left
+	hLbl.Font = Enum.Font.GothamBold
+	hLbl.TextSize = 10
+	hLbl.ZIndex = 22
+	hLbl.Parent = header
+	RegisterText(hLbl, "main")
+
+	local preview = Instance.new("Frame")
+	preview.Size = UDim2.new(0, 22, 0, 14)
+	preview.Position = UDim2.new(1, -26, 0.5, -7)
+	preview.BackgroundColor3 = getColor()
+	preview.ZIndex = 22
+	preview.Parent = header
+	Instance.new("UICorner", preview).CornerRadius = UDim.new(0, 4)
+
+	local function ReadRGB()
+		local c = getColor()
+		return math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)
+	end
+
+	local function WriteChannel(ch, val)
+		local r, g, b = ReadRGB()
+		val = math.clamp(math.floor(val + 0.5), 0, 255)
+		if ch == "R" then r = val elseif ch == "G" then g = val else b = val end
+		local nc = Color3.fromRGB(r, g, b)
+		setColor(nc)
+		preview.BackgroundColor3 = nc
+		RefreshVisualStyles()
+	end
+
+	AddPercentSlider(parent, startOrder + 1, title .. " [R]", 0, 255,
+		function() local r = ReadRGB(); return r end,
+		function(v) WriteChannel("R", v) end,
+		"%.0f"
+	)
+	AddPercentSlider(parent, startOrder + 2, title .. " [G]", 0, 255,
+		function() local _, g = ReadRGB(); return g end,
+		function(v) WriteChannel("G", v) end,
+		"%.0f"
+	)
+	AddPercentSlider(parent, startOrder + 3, title .. " [B]", 0, 255,
+		function() local _, _, b = ReadRGB(); return b end,
+		function(v) WriteChannel("B", v) end,
+		"%.0f"
+	)
+end
+
+AddToggle(PageCombat, 1, "AimbotLock", "AIM BÁM MỤC TIÊU", function(on)
+	FovCircle.Visible = on
+end)
+AddToggle(PageCombat, 2, "VisCheck", "CHẶN AIM XUYÊN TƯỜNG")
+AddToggle(PageCombat, 3, "HitboxExpand", "PHÓNG TO HITBOX")
+AddPercentSlider(PageCombat, 4, "Độ bám Aim", 0.05, 1.0,
+	function() return Config.AimSmoothness end,
+	function(v) Config.AimSmoothness = v end,
+	"%.2f"
+)
+AddPercentSlider(PageCombat, 5, "Bán kính FOV", 50, 360,
+	function() return Config.FovRadius end,
+	function(v) Config.FovRadius = v end,
+	"%.0f",
+	function() RefreshVisualStyles() end
+)
+
+AddToggle(PageMove, 1, "SmuggleSpeed", "TĂNG TỐC CHẠY")
+AddToggle(PageMove, 2, "FlyMode", "BAY LƠ LỬNG (GIỮ NHẢY)")
+AddToggle(PageMove, 3, "BorderNoclip", "ĐI XUYÊN TƯỜNG")
+AddToggle(PageMove, 4, "TpNearestFly", "BAY TỚI NGƯỜI GẦN NHẤT")
+AddPercentSlider(PageMove, 5, "Tốc độ chạy", 20, 260,
+	function() return Config.Speed end,
+	function(v) Config.Speed = v end,
+	"%.0f"
+)
+AddPercentSlider(PageMove, 6, "Tốc độ bay ngang", 0.5, 6.0,
+	function() return Config.FlySpeed end,
+	function(v) Config.FlySpeed = v end,
+	"%.1f"
+)
+AddPercentSlider(PageMove, 7, "Độ cao/lực nâng bay", 0.5, 6.0,
+	function() return Config.FlyAscendSpeed end,
+	function(v) Config.FlyAscendSpeed = v end,
+	"%.1f"
+)
+
+AddToggle(PageVisual, 1, "CopESP", "ESP KHUNG & TÊN (<=500M)")
+AddPercentSlider(PageVisual, 2, "Giới hạn tầm ESP", 25, 500,
+	function() return Config.MaxEspMeters end,
+	function(v) Config.MaxEspMeters = v end,
+	"%.0fm"
+)
+
+AddToggle(PageTune, 1, "RgbText", "CHỮ RGB ĐỔI MÀU")
+AddPercentSlider(PageTune, 2, "Độ mờ nền Menu", 0.0, 0.85,
+	function() return Theme.MenuBgTransparency end,
+	function(v) Theme.MenuBgTransparency = v end,
+	"%.2f",
+	function() RefreshVisualStyles() end
+)
+AddRgbSliders(PageTune, 3, "Màu điểm nhấn Menu",
+	function() return Theme.Accent end,
+	function(c) Theme.Accent = c end
+)
+AddRgbSliders(PageTune, 7, "Màu vòng FOV",
+	function() return Theme.FovColor end,
+	function(c) Theme.FovColor = c end
+)
+AddRgbSliders(PageTune, 11, "Màu khung ESP",
+	function() return Theme.EspEnemyColor end,
+	function(c) Theme.EspEnemyColor = c end
+)
+
+local JumpHeld = false
+local JumpPulseTimer = 0
+local BoundJumpButtons = {}
+
+local function BindMobileJumpButtons()
+	local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return end
+	for _, desc in ipairs(pg:GetDescendants()) do
+		if (desc:IsA("ImageButton") or desc:IsA("TextButton")) and string.find(string.lower(desc.Name), "jump") then
+			if not BoundJumpButtons[desc] then
+				BoundJumpButtons[desc] = true
+				desc.InputBegan:Connect(function(inp)
+					if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+						JumpHeld = true
+					end
+				end)
+				desc.InputEnded:Connect(function(inp)
+					if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+						JumpHeld = false
+					end
+				end)
+			end
+		end
+	end
+end
+
+task.spawn(function()
+	while ScreenGui.Parent do
+		pcall(BindMobileJumpButtons)
+		task.wait(1.5)
+	end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+	if States.FlyMode then
+		JumpPulseTimer = 0.25
+	end
+end)
+
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Space then
+		JumpHeld = true
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Space then
+		JumpHeld = false
+	end
+end)
+
+local function IsEnemyPlayer(targetPlayer)
+	if not targetPlayer or targetPlayer == LocalPlayer then return false end
+	if #Teams:GetTeams() <= 1 then return true end
+	if LocalPlayer.Team and targetPlayer.Team then
+		return LocalPlayer.Team ~= targetPlayer.Team
+	end
+	return true
+end
+
+local function IsEnemyModel(model)
+	local plr = Players:GetPlayerFromCharacter(model)
+	return plr and IsEnemyPlayer(plr) or (not plr)
+end
+
+local function HasLineOfSight(targetPart, cam)
+	if not States.VisCheck then return true end
+	if not cam or not targetPart then return false end
+	local origin = cam.CFrame.Position
+	local dir = targetPart.Position - origin
+	if dir.Magnitude < 0.5 then return true end
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.IgnoreWater = true
+	local ignore = {}
+	if LocalPlayer.Character then table.insert(ignore, LocalPlayer.Character) end
+	if targetPart.Parent then table.insert(ignore, targetPart.Parent) end
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then table.insert(ignore, p.Character) end
+	end
+	rayParams.FilterDescendantsInstances = ignore
+
+	return workspace:Raycast(origin, dir, rayParams) == nil
+end
+
+local function GetNearestPlayerRoot(myRoot)
+	local best, minDist = nil, math.huge
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local tRoot = p.Character:FindFirstChild("HumanoidRootPart")
+			local tHum = p.Character:FindFirstChildOfClass("Humanoid")
+			if tRoot and tHum and tHum.Health > 0 then
+				local d = (tRoot.Position - myRoot.Position).Magnitude
+				if d < minDist then
+					minDist = d
+					best = tRoot
+				end
+			end
+		end
+	end
+	return best, minDist
+end
+
+local EspCache = {}
+
+local function ClearEsp(model)
+	local item = EspCache[model]
+	if item then
+		pcall(function() item.Box:Destroy() end)
+		pcall(function() item.Tag:Destroy() end)
+		EspCache[model] = nil
+	end
+end
+
+local function UpdateESP(cam, myChar, myRoot)
+	if not States.CopESP or not cam or not myRoot then
+		for model in pairs(EspCache) do
+			ClearEsp(model)
+		end
+		return
+	end
+
+	local maxStuds = Config.MaxEspMeters * Config.StudsPerMeter
+	local activeModels = {}
+
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("Model") and obj ~= myChar then
+			local hum = obj:FindFirstChildOfClass("Humanoid")
+			local root = obj:FindFirstChild("HumanoidRootPart")
+			if hum and root and hum.Health > 0 then
+				local distStuds = (root.Position - myRoot.Position).Magnitude
+				if distStuds <= maxStuds then
+					activeModels[obj] = true
+					local enemy = IsEnemyModel(obj)
+					local color = enemy and Theme.EspEnemyColor or Theme.EspAllyColor
+
+					if not EspCache[obj] then
+						local box = Instance.new("Frame")
+						box.BackgroundTransparency = 1
+						box.Visible = false
+						box.ZIndex = 4
+						box.Parent = ScreenGui
+						local stroke = Instance.new("UIStroke", box)
+						stroke.Thickness = 1.8
+
+						local tag = Instance.new("TextLabel")
+						tag.BackgroundColor3 = Theme.MenuBg
+						tag.BackgroundTransparency = 0.25
+						tag.TextColor3 = Theme.TextMain
+						tag.Font = Enum.Font.GothamBold
+						tag.TextSize = 10
+						tag.Visible = false
+						tag.ZIndex = 6
+						tag.Parent = ScreenGui
+						Instance.new("UICorner", tag).CornerRadius = UDim.new(0, 4)
+
+						EspCache[obj] = { Box = box, Stroke = stroke, Tag = tag }
+					end
+
+					local entry = EspCache[obj]
+					entry.Stroke.Color = color
+
+					local cf, size = obj:GetBoundingBox()
+					local topWorld = cf.Position + Vector3.new(0, size.Y * 0.52, 0)
+					local bottomWorld = cf.Position - Vector3.new(0, size.Y * 0.52, 0)
+
+					local topScr, topOn = cam:WorldToScreenPoint(topWorld)
+					local botScr, botOn = cam:WorldToScreenPoint(bottomWorld)
+
+					if (topOn or botOn) and topScr.Z > 0 then
+						local heightPx = math.max(14, math.abs(botScr.Y - topScr.Y))
+						local widthPx = math.max(10, heightPx * 0.62)
+						local centerX = topScr.X
+						local centerY = (topScr.Y + botScr.Y) * 0.5
+
+						entry.Box.Visible = true
+						entry.Box.Size = UDim2.new(0, widthPx, 0, heightPx)
+						entry.Box.Position = UDim2.new(0, centerX - widthPx * 0.5, 0, centerY - heightPx * 0.5)
+
+						local meters = math.max(1, math.floor(distStuds / Config.StudsPerMeter + 0.5))
+						local hp = math.max(0, math.floor(hum.Health))
+						entry.Tag.Visible = true
+						entry.Tag.Text = string.format(" %s | %dHP | %dm ", obj.Name, hp, meters)
+						entry.Tag.Size = UDim2.new(0, math.max(76, #entry.Tag.Text * 6), 0, 16)
+						entry.Tag.Position = UDim2.new(0, centerX - entry.Tag.Size.X.Offset * 0.5, 0, centerY - heightPx * 0.5 - 18)
+					else
+						entry.Box.Visible = false
+						entry.Tag.Visible = false
+					end
+				end
+			end
+		end
+	end
+
+	for model in pairs(EspCache) do
+		if not activeModels[model] then
+			ClearEsp(model)
+		end
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local stepDt = math.min(dt, 0.05)
+	if JumpPulseTimer > 0 then
+		JumpPulseTimer = math.max(0, JumpPulseTimer - stepDt)
+	end
+
+	if States.RgbText then
+		local baseHue = (os.clock() * Config.RgbSpeed) % 1
+		for idx, lbl in ipairs(RgbLabels) do
+			if lbl and lbl.Parent then
+				local h = (baseHue + (idx * 0.035)) % 1
+				lbl.TextColor3 = Color3.fromHSV(h, 0.85, 1)
+			end
+		end
+	end
+
+	local char = LocalPlayer.Character
+	local cam = workspace.CurrentCamera
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+	pcall(function()
+		UpdateESP(cam, char, root)
+	end)
+
+	if not char or not root or not hum then return end
+
+	if States.SmuggleSpeed and hum.MoveDirection.Magnitude > 0 then
+		root.CFrame = root.CFrame + (hum.MoveDirection * (Config.Speed / 55))
+	end
+
+	if States.FlyMode then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+
+		local moveVec = Vector3.zero
+		if hum.MoveDirection.Magnitude > 0 then
+			local look = cam and cam.CFrame.LookVector or hum.MoveDirection
+			local flat = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+			if flat.Magnitude > 0.001 then
+				flat = flat.Unit
+				local dir3D = Vector3.new(flat.X, look.Y * 0.85, flat.Z).Unit
+				moveVec = moveVec + (dir3D * Config.FlySpeed)
+			end
+		end
+
+		if JumpHeld or JumpPulseTimer > 0 then
+			moveVec = moveVec + Vector3.new(0, Config.FlyAscendSpeed, 0)
+		end
+
+		if moveVec.Magnitude > 0 then
+			root.CFrame = root.CFrame + moveVec
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
+
+	if States.TpNearestFly then
+		local targetRoot = GetNearestPlayerRoot(root)
+		if targetRoot then
+			root.AssemblyLinearVelocity = Vector3.zero
+			local goal = targetRoot.Position - (targetRoot.CFrame.LookVector * 3)
+			local delta = goal - root.Position
+			if delta.Magnitude > 4.2 then
+				local step = math.min(delta.Magnitude, Config.TpFlySpeed * stepDt)
+				root.CFrame = CFrame.new(root.Position + delta.Unit * step, targetRoot.Position)
+			else
+				States.TpNearestFly = false
+			end
+		else
+			States.TpNearestFly = false
+		end
+	end
+
+	if States.BorderNoclip then
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local tRoot = p.Character:FindFirstChild("HumanoidRootPart")
+			if tRoot then
+				if States.HitboxExpand then
+					tRoot.Size = Vector3.new(Config.Hitbox, Config.Hitbox, Config.Hitbox)
+					tRoot.Transparency = 0.75
+					tRoot.CanCollide = false
+				else
+					tRoot.Size = Vector3.new(2, 2, 1)
+					tRoot.Transparency = 1
+				end
+			end
+		end
+	end
+
+	if States.AimbotLock and cam then
+		local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
+		local bestPart = nil
+		local bestDist = Config.FovRadius
+
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("Model") and obj ~= char then
+				local tHum = obj:FindFirstChildOfClass("Humanoid")
+				local aimPart = obj:FindFirstChild("Head") or obj:FindFirstChild("HumanoidRootPart")
+				if tHum and tHum.Health > 0 and aimPart and IsEnemyModel(obj) then
+					local scr, onScr = cam:WorldToScreenPoint(aimPart.Position)
+					if onScr and scr.Z > 0 then
+						local d = (Vector2.new(scr.X, scr.Y) - center).Magnitude
+						if d <= bestDist and HasLineOfSight(aimPart, cam) then
+							bestDist = d
+							bestPart = aimPart
+						end
+					end
+				end
+			end
+		end
+
+		if bestPart then
+			local goalCF = CFrame.lookAt(cam.CFrame.Position, bestPart.Position)
+			cam.CFrame = cam.CFrame:Lerp(goalCF, math.clamp(Config.AimSmoothness, 0.05, 1))
+		end
+	end
+end)
