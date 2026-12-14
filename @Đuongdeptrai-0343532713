@@ -8,7 +8,6 @@ local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 
--- Dọn dẹp UI cũ nếu chạy lại
 pcall(function()
 	local oldCore = CoreGui:FindFirstChild("DuongDepTrai_Menu_RGB")
 	if oldCore then oldCore:Destroy() end
@@ -18,11 +17,10 @@ pcall(function()
 	end
 end)
 
--- Cấu hình media (điền rbxassetid://... nếu đã upload lên Roblox)
 local MediaConfig = {
-	ToggleButtonImageId = "", -- VD: "rbxassetid://1234567890" (ảnh tròn mở menu)
-	MenuBgImageId = "",       -- VD: "rbxassetid://1234567890" (ảnh nền dự phòng)
-	MenuBgVideoId = "",       -- VD: "rbxassetid://1234567890" (video nền nếu có asset hợp lệ)
+	ToggleButtonImageId = "",
+	MenuBgImageId = "",
+	MenuBgVideoId = "",
 }
 
 local States = {
@@ -76,7 +74,6 @@ if not okParent then
 	ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui", 10)
 end
 
--- Quản lý danh sách chữ & màu tĩnh khi tắt RGB chữ
 local RgbLabels = {}
 local StaticColorLabels = {}
 
@@ -85,7 +82,6 @@ local function RegisterText(label, role)
 	StaticColorLabels[label] = role or "main"
 end
 
--- Vòng tròn FOV tâm màn hình
 local FovCircle = Instance.new("Frame")
 FovCircle.Name = "AimFOVCircle"
 FovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -95,14 +91,13 @@ FovCircle.BackgroundTransparency = 1
 FovCircle.Visible = false
 FovCircle.ZIndex = 5
 FovCircle.Parent = ScreenGui
-
 Instance.new("UICorner", FovCircle).CornerRadius = UDim.new(1, 0)
+
 local FovStroke = Instance.new("UIStroke", FovCircle)
 FovStroke.Color = Theme.FovColor
 FovStroke.Thickness = 1.8
 FovStroke.Transparency = 0.2
 
--- Nút mở/đóng menu hình tròn
 local CircleToggle = Instance.new("ImageButton")
 CircleToggle.Name = "CircleMenuToggle"
 CircleToggle.Size = UDim2.new(0, 62, 0, 62)
@@ -114,8 +109,8 @@ CircleToggle.Active = true
 CircleToggle.Draggable = true
 CircleToggle.ZIndex = 30
 CircleToggle.Parent = ScreenGui
-
 Instance.new("UICorner", CircleToggle).CornerRadius = UDim.new(1, 0)
+
 local CircleStroke = Instance.new("UIStroke", CircleToggle)
 CircleStroke.Color = Theme.Accent
 CircleStroke.Thickness = 2.4
@@ -131,7 +126,6 @@ FallbackBadge.ZIndex = 31
 FallbackBadge.Parent = CircleToggle
 RegisterText(FallbackBadge, "main")
 
--- Khung Menu chính dạng đa bảng (4 Tabs)
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainMenuFrame"
 MainFrame.Size = UDim2.new(0, 380, 0, 268)
@@ -143,13 +137,12 @@ MainFrame.Active = true
 MainFrame.Draggable = true
 MainFrame.ZIndex = 12
 MainFrame.Parent = ScreenGui
-
 Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 14)
+
 local MainStroke = Instance.new("UIStroke", MainFrame)
 MainStroke.Color = Theme.Accent
 MainStroke.Thickness = 2
 
--- Ảnh nền tĩnh dự phòng (nếu có ID)
 local BgImage = Instance.new("ImageLabel")
 BgImage.Size = UDim2.new(1, 0, 1, 0)
 BgImage.BackgroundTransparency = 1
@@ -160,7 +153,6 @@ BgImage.Visible = (MediaConfig.MenuBgImageId ~= "")
 BgImage.ZIndex = 13
 BgImage.Parent = MainFrame
 
--- Video nền (nếu có ID asset hợp lệ)
 local BgVideo = Instance.new("VideoFrame")
 BgVideo.Size = UDim2.new(1, 0, 1, 0)
 BgVideo.BackgroundTransparency = 1
@@ -171,7 +163,6 @@ BgVideo.Visible = (MediaConfig.MenuBgVideoId ~= "")
 BgVideo.ZIndex = 14
 BgVideo.Parent = MainFrame
 
--- Lớp nền chuyển động tím-hồng-xanh theo nhịp clip
 local MotionLayer = Instance.new("Frame")
 MotionLayer.Size = UDim2.new(1, 0, 1, 0)
 MotionLayer.BackgroundColor3 = Color3.fromRGB(165, 65, 225)
@@ -200,7 +191,6 @@ task.spawn(function()
 	end
 end)
 
--- Thanh tiêu đề
 local TopBar = Instance.new("Frame")
 TopBar.Size = UDim2.new(1, 0, 0, 36)
 TopBar.BackgroundColor3 = Theme.HeaderBg
@@ -224,7 +214,6 @@ CircleToggle.MouseButton1Click:Connect(function()
 	MainFrame.Visible = not MainFrame.Visible
 end)
 
--- Cột tab bên trái + Nội dung bên phải
 local TabSidebar = Instance.new("Frame")
 TabSidebar.Size = UDim2.new(0, 98, 1, -44)
 TabSidebar.Position = UDim2.new(0, 6, 0, 40)
@@ -336,7 +325,6 @@ AddTabButton(2, "Move", "DI CHUYỂN")
 AddTabButton(3, "Visual", "ESP 500M")
 AddTabButton(4, "Tune", "MÀU & CHỈ SỐ")
 SelectTab("Combat")
-
 local function AddToggle(parent, order, key, text, onToggle)
 	local btn = Instance.new("TextButton")
 	btn.LayoutOrder = order
@@ -364,7 +352,6 @@ local function AddToggle(parent, order, key, text, onToggle)
 	end)
 end
 
--- Thanh kéo thông số có hiển thị giá trị + phần trăm (%)
 local function AddPercentSlider(parent, order, label, minVal, maxVal, getVal, setVal, fmt, onChange)
 	local card = Instance.new("Frame")
 	card.LayoutOrder = order
@@ -417,9 +404,6 @@ local function AddPercentSlider(parent, order, label, minVal, maxVal, getVal, se
 	local function SyncUI()
 		local val = math.clamp(getVal(), minVal, maxVal)
 		local span = math.max(1e-6, maxVal - minVal)
-	local function SyncUI()
-		local val = math.clamp(getVal(), minVal, maxVal)
-		local span = math.max(1e-6, maxVal - minVal)
 		local alpha = math.clamp((val - minVal) / span, 0, 1)
 		local pct = math.floor(alpha * 100 + 0.5)
 		fill.Size = UDim2.new(alpha, 0, 1, 0)
@@ -468,7 +452,6 @@ local function AddPercentSlider(parent, order, label, minVal, maxVal, getVal, se
 	end)
 end
 
--- Bộ 3 thanh kéo R - G - B (0..255) cho màu sắc
 local function AddRgbSliders(parent, startOrder, title, getColor, setColor)
 	local header = Instance.new("Frame")
 	header.LayoutOrder = startOrder
@@ -516,7 +499,9 @@ local function AddRgbSliders(parent, startOrder, title, getColor, setColor)
 
 	AddPercentSlider(parent, startOrder + 1, title .. " [R]", 0, 255,
 		function() local r = ReadRGB(); return r end,
-		function(v) WriteChannel("R", v) end,"%.0f")
+		function(v) WriteChannel("R", v) end,
+		"%.0f"
+	)
 	AddPercentSlider(parent, startOrder + 2, title .. " [G]", 0, 255,
 		function() local _, g = ReadRGB(); return g end,
 		function(v) WriteChannel("G", v) end,
@@ -529,7 +514,6 @@ local function AddRgbSliders(parent, startOrder, title, getColor, setColor)
 	)
 end
 
--- Tab 1: Combat
 AddToggle(PageCombat, 1, "AimbotLock", "AIM BÁM MỤC TIÊU", function(on)
 	FovCircle.Visible = on
 end)
@@ -547,7 +531,6 @@ AddPercentSlider(PageCombat, 5, "Bán kính FOV", 50, 360,
 	function() RefreshVisualStyles() end
 )
 
--- Tab 2: Movement
 AddToggle(PageMove, 1, "SmuggleSpeed", "TĂNG TỐC CHẠY")
 AddToggle(PageMove, 2, "FlyMode", "BAY LƠ LỬNG (GIỮ NHẢY)")
 AddToggle(PageMove, 3, "BorderNoclip", "ĐI XUYÊN TƯỜNG")
@@ -568,7 +551,6 @@ AddPercentSlider(PageMove, 7, "Độ cao/lực nâng bay", 0.5, 6.0,
 	"%.1f"
 )
 
--- Tab 3: Visual (ESP giới hạn 500m tính từ người chơi)
 AddToggle(PageVisual, 1, "CopESP", "ESP KHUNG & TÊN (<=500M)")
 AddPercentSlider(PageVisual, 2, "Giới hạn tầm ESP", 25, 500,
 	function() return Config.MaxEspMeters end,
@@ -576,7 +558,6 @@ AddPercentSlider(PageVisual, 2, "Giới hạn tầm ESP", 25, 500,
 	"%.0fm"
 )
 
--- Tab 4: Tune (Chữ RGB + Độ mờ nền + 3 thanh kéo R-G-B cho Menu, FOV, ESP)
 AddToggle(PageTune, 1, "RgbText", "CHỮ RGB ĐỔI MÀU")
 AddPercentSlider(PageTune, 2, "Độ mờ nền Menu", 0.0, 0.85,
 	function() return Theme.MenuBgTransparency end,
@@ -596,8 +577,6 @@ AddRgbSliders(PageTune, 11, "Màu khung ESP",
 	function() return Theme.EspEnemyColor end,
 	function(c) Theme.EspEnemyColor = c end
 )
-
--- Theo dõi giữ nút nhảy (Mobile + Space)
 local JumpHeld = false
 local JumpPulseTimer = 0
 local BoundJumpButtons = {}
@@ -702,7 +681,6 @@ local function GetNearestPlayerRoot(myRoot)
 	return best, minDist
 end
 
--- ESP trong phạm vi 500m tính từ người chơi + tăng độ bám khung hình
 local EspCache = {}
 
 local function ClearEsp(model)
@@ -807,7 +785,6 @@ RunService.RenderStepped:Connect(function(dt)
 		JumpPulseTimer = math.max(0, JumpPulseTimer - stepDt)
 	end
 
-	-- Cập nhật chữ RGB mượt mà trên toàn bộ UI
 	if States.RgbText then
 		local baseHue = (os.clock() * Config.RgbSpeed) % 1
 		for idx, lbl in ipairs(RgbLabels) do
@@ -927,4 +904,3 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-
